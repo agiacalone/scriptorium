@@ -8,6 +8,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- **Exam reference sheet: blanks in code spans, takeaway slots, stray
+  sources.** Found reviewing the Fa26 Exam 3 sheets. (1) A blank inside a code
+  span printed as literal `\_\_\_` in the PDF, because `blankOut` escaped every
+  blank and Markdown does not unescape inside backticks; blanks in code are now
+  left bare. (2) The Cornell "takeaway" lines (`...: _______.`, answered with a
+  sentence of commentary) were printed as fill-ins no reading answers, and their
+  lead text gave away neighbouring blanks ("Something the individual KNOWS");
+  `isTakeawaySlot` drops them, reading only the answer's word count. (3) A gap
+  left between a blank and the punctuation after it (`_______ ;`) is closed.
+  (4) `Reading Qn` / `study Qn` citations, which name question sets the students
+  never received, now print as *Lecture notes*. (5) NIST SP 800-63B links to
+  the current revision, 800-63B-4.
+
 ### Added
 - **Fact sheets for case studies (`--artifact fact-sheet`).** A one-page,
   student-facing reference card per named case study (a botnet, a breach, an
