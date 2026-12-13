@@ -3,7 +3,8 @@
 // Cornell statement is printed with its blank left empty, grouped by lecture
 // section under one "Read" line of linked sources, and key terms are listed
 // under the source that defines them, without definitions. The [answer::]
-// fields are never read, so the handout key cannot leak through this sheet. Built for a two-column, narrow-margin PDF (see the wrapper's
+// fields are read only for their length (see isTakeawaySlot), so the handout
+// key cannot leak through this sheet. Built for a two-column, narrow-margin PDF (see the wrapper's
 // reference render), so it favours bullets over tables.
 //
 // Options beyond the reading list's:
@@ -28,7 +29,7 @@ const OSTEP_FILES = {
 };
 
 // SPs whose unrevised DOI does not resolve; point at the current revision.
-const SP_CURRENT_REV = { '800-57': '800-57pt1r5', '800-67': '800-67r2', '800-63': '800-63-4', '800-53': '800-53r5' };
+const SP_CURRENT_REV = { '800-57': '800-57pt1r5', '800-67': '800-67r2', '800-63': '800-63-4', '800-63B': '800-63B-4', '800-53': '800-53r5' };
 
 function field(item, k) {
   return (item.fields && item.fields.get && item.fields.get(k)) || '';
@@ -42,6 +43,9 @@ export function renderCitation(raw, opts = {}) {
     return { key: 'lecture', md: 'Lecture notes' };
   }
   if (/^lecture notes/i.test(c)) return { key: 'lecture', md: 'Lecture notes' };
+  // "Reading Q7", "study Q0": a question from a reading list the students may
+  // never have been given; the lecture is the source they can actually open.
+  if (/^(reading|study)[\s-]+Q\d+\b/i.test(c)) return { key: 'lecture', md: 'Lecture notes' };
   let m = /^OSTEP\s+(?:ch\.?\s*)?(\d+)/i.exec(c);
   if (m) {
     const n = Number(m[1]);
@@ -81,10 +85,35 @@ export function citationUrlMap(frontmatter) {
   return map;
 }
 
-// Fill each _______ with the next answer, in bold.
 // Collapse each run of blanks ("a _______ _______ sign it") into one empty blank.
+// Outside a code span the blank is escaped so Markdown prints underscores; inside
+// one a backslash would print literally, so the blank stays bare there.
+const BLANK_RUN = /_{3,}(\s+_{3,})*/g;
 export function blankOut(text) {
-  return String(text || '').replace(/_{3,}(\s+_{3,})*/g, '\\_\\_\\_\\_\\_\\_');
+  return String(text || '')
+    .split(/(`[^`]*`)/)
+    .map((part) => (part.startsWith('`') && part.endsWith('`') && part.length > 1
+      ? part.replace(BLANK_RUN, '______')
+      : part
+        // "grows _______ ; buffers", "_______ -byte": close the gap a slide's
+        // spacing left between a blank and the punctuation or suffix after it.
+        .replace(/(_{3,})\s+(?=[;,.:)]|-[A-Za-z])/g, '$1')
+        .replace(BLANK_RUN, '\\_\\_\\_\\_\\_\\_')))
+    .join('');
+}
+
+// A takeaway slot is a Cornell line that states a fact and ends with
+// "...: _______." for the student's own one-line takeaway in class. Its
+// [answer::] is commentary, not something a reading states, and its lead text
+// often names another blank's answer outright ("Something the individual
+// KNOWS"), so the sheet leaves it out. Only the answer's length is read, never
+// its words, so nothing of the key reaches the sheet. A short answer
+// ("...privileged instructions: _______." → trap-and-emulate) is a real blank.
+export function isTakeawaySlot(item) {
+  const text = String(item.text || '');
+  if (!/:\s*_{3,}\.?\s*$/.test(text)) return false;
+  if ((text.match(BLANK_RUN) || []).length !== 1) return false;
+  return field(item, 'answer').trim().split(/\s+/).filter(Boolean).length >= 3;
 }
 
 function vocabTerm(item) {
@@ -148,7 +177,7 @@ function topicBlock(parsed, baseOpts) {
 
   for (const key of romanKeys(parsed)) {
     const items = parsed.bySection.get(key) || [];
-    const blanks = items.filter((it) => it.tags.has('blank'));
+    const blanks = items.filter((it) => it.tags.has('blank') && !isTakeawaySlot(it));
     if (!blanks.length) continue;
     out.push(`## ${key}. ${sectionTitle(parsed, key)}`, '');
     out.push(`*Read:* ${sourcesLine(items, opts)}`, '');
@@ -199,7 +228,7 @@ export function generateExamReferenceSheet(topics, opts = {}) {
   out.push(`**Covers:** ${titles.join(' · ')}${opts.coverageNote ? ` — ${opts.coverageNote}` : ''}`);
   out.push('');
   out.push('> [!info] How to use this sheet');
-  out.push('> Every fill-in statement from your lecture handouts is below, with its blank left empty. The *Read* line under each heading links to where that section\'s material is covered: find each answer there and write it in. Key terms are grouped by the source that defines them. The *Check yourself* questions at the end of each unit are the kind of reasoning the exam asks for.');
+  out.push('> The fill-in statements from your lecture handouts are below, with their blanks left empty. (The one-line takeaways you wrote at the end of a slide are not repeated here.) The *Read* line under each heading links to where that section\'s material is covered: find each answer there and write it in. Key terms are grouped by the source that defines them. The *Check yourself* questions at the end of each unit are the kind of reasoning the exam asks for.');
   out.push('');
   if (readings.length) {
     out.push('> [!source] Readings for this exam');
