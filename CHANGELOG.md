@@ -9,6 +9,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
+- **Exam reading list: dead Cornell handout links.** `companion-to:` linked
+  `[[<topic>_cornell_handout]]`, which Obsidian looks up as a `.md` file, but the
+  handout is only a PDF, so a click made an empty note. The links now name the
+  `.pdf`.
 - **Exam reference sheet: blanks in code spans, takeaway slots, stray
   sources.** Found reviewing the Fa26 Exam 3 sheets. (1) A blank inside a code
   span printed as literal `\_\_\_` in the PDF, because `blankOut` escaped every

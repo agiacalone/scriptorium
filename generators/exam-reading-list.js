@@ -124,7 +124,9 @@ export function generateExamReadingList(topics, opts = {}) {
   for (const t of topics) {
     const fm = t.parsed.frontmatter || {};
     const slug = fm.topicSlug || fm['topic-slug'];
-    if (slug) out.push(`  - "[[${slug}_cornell_handout]]"`);
+    // The handout is only ever a PDF, and Obsidian resolves a link without an
+    // extension to a .md file, so the .pdf has to be written out.
+    if (slug) out.push(`  - "[[${slug}_cornell_handout.pdf|${slug}_cornell_handout]]"`);
   }
   out.push('tags:');
   out.push('  - reading-list');

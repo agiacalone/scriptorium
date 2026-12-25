@@ -21,6 +21,15 @@ describe('exam-reading-list generator', () => {
     expect(md).toMatch(/# Part A — File Systems/);
   });
 
+  it('links each Cornell handout by its .pdf name so Obsidian can open it', () => {
+    const parsed = parse({ path: FIXTURE });
+    const md = generateExamReadingList([{ parsed }], { examName: 'Midterm 1' });
+    const links = md.split('---')[1].match(/\[\[[^\]]+\]\]/g);
+    expect(links).toEqual([
+      '[[file_systems_abstraction_cornell_handout.pdf|file_systems_abstraction_cornell_handout]]',
+    ]);
+  });
+
   it('consolidates multiple topics into Part A / Part B sections', () => {
     const parsed = parse({ path: FIXTURE });
     const md = generateExamReadingList([{ parsed }, { parsed }], { examName: 'Final' });
